@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cazador de Burbujas Virtual</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===================== CONTENEDOR PRINCIPAL DEL JUEGO ===================== -->
+  <div id="game-container">
+
+    <!-- Video de la cámara (fondo, modo espejo) -->
+    <video id="webcam" autoplay playsinline muted></video>
+
+    <!-- Canvas principal donde se dibuja todo el juego -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- ===================== HUD (juego en curso) ===================== -->
+    <div id="hud" class="hidden">
+      <div class="hud-card hud-score">
+        <span class="hud-label">Puntos</span>
+        <span id="hud-score-value" class="hud-value">0</span>
+      </div>
+
+      <div class="hud-card hud-lives">
+        <span class="hud-label">Vidas</span>
+        <div id="hud-lives-value" class="hud-hearts">
+          <span class="heart">❤️</span>
+          <span class="heart">❤️</span>
+          <span class="heart">❤️</span>
+        </div>
+      </div>
+
+      <div class="hud-card hud-level">
+        <span class="hud-label">Nivel</span>
+        <span id="hud-level-value" class="hud-value">1</span>
+      </div>
+
+      <div class="hud-card hud-record">
+        <span class="hud-label">Récord</span>
+        <span id="hud-record-value" class="hud-value">0</span>
+      </div>
+
+      <div class="hud-card hud-status">
+        <span class="hud-label">Manos</span>
+        <span id="hud-hands-value" class="hud-value">0</span>
+      </div>
+
+      <div class="hud-card hud-fps">
+        <span class="hud-label">FPS</span>
+        <span id="hud-fps-value" class="hud-value">0</span>
+      </div>
+
+      <!-- Botones de control durante la partida -->
+      <div class="hud-controls">
+        <button id="btn-pause" class="icon-btn" title="Pausar" aria-label="Pausar">⏸️</button>
+        <button id="btn-sound" class="icon-btn" title="Sonido" aria-label="Sonido">🔊</button>
+      </div>
+    </div>
+
+    <!-- ===================== MENSAJE DE NIVEL ===================== -->
+    <div id="level-banner" class="hidden">
+      <span id="level-banner-text">¡Nivel 2!</span>
+    </div>
+
+    <!-- ===================== PANTALLA: CARGA / LOADING ===================== -->
+    <div id="screen-loading" class="screen">
+      <div class="panel">
+        <h1 class="title">Cazador de Burbujas Virtual</h1>
+        <div class="spinner"></div>
+        <p id="loading-text" class="subtitle">Cargando cámara y detector de manos…</p>
+      </div>
+    </div>
+
+    <!-- ===================== PANTALLA: INICIO / READY ===================== -->
+    <div id="screen-start" class="screen hidden">
+      <div class="panel">
+        <h1 class="title">🫧 Cazador de Burbujas Virtual</h1>
+        <p class="instructions">Usa tus dedos para reventar las burbujas</p>
+        <p class="instructions-sub">
+          Acércate a la cámara y mueve tus manos. La punta de tus dedos índice
+          y medio revientan las burbujas. ¡Cuidado con las burbujas rojas!
+        </p>
+        <div class="legend">
+          <div class="legend-item"><span class="dot dot-normal"></span> +10 puntos</div>
+          <div class="legend-item"><span class="dot dot-gold"></span> +30 puntos</div>
+          <div class="legend-item"><span class="dot dot-red"></span> ¡Evítala!</div>
+          <div class="legend-item"><span class="dot dot-heart"></span> +1 vida</div>
+        </div>
+        <p class="instructions-sub">
+          Hay 10 niveles. Cada nivel tiene una meta de puntos: al alcanzarla,
+          el juego se detiene y puedes avanzar al siguiente nivel.
+        </p>
+        <button id="btn-start" class="big-btn">▶️ Iniciar Juego</button>
+        <p id="camera-status" class="camera-status"></p>
+      </div>
+    </div>
+
+    <!-- ===================== PANTALLA: ERROR DE CÁMARA ===================== -->
+    <div id="screen-camera-error" class="screen hidden">
+      <div class="panel">
+        <h1 class="title">📷 No se detecta cámara</h1>
+        <p class="instructions-sub">
+          Para jugar necesitamos permiso de tu cámara. Revisa los permisos del
+          navegador y vuelve a intentarlo.
+        </p>
+        <button id="btn-retry-camera" class="big-btn">🔄 Reintentar</button>
+      </div>
+    </div>
+
+    <!-- ===================== PANTALLA: PAUSA ===================== -->
+    <div id="screen-pause" class="screen hidden">
+      <div class="panel">
+        <h1 class="title">⏸️ Juego en Pausa</h1>
+        <button id="btn-resume" class="big-btn">▶️ Continuar</button>
+        <button id="btn-restart-pause" class="big-btn secondary">🔁 Reiniciar</button>
+        <button id="btn-menu-pause" class="big-btn secondary">🏠 Menú Principal</button>
+      </div>
+    </div>
+
+    <!-- ===================== PANTALLA: GAME OVER ===================== -->
+    <div id="screen-gameover" class="screen hidden">
+      <div class="panel">
+        <h1 class="title">💥 ¡Juego Terminado!</h1>
+        <p class="instructions">Puntuación final</p>
+        <p id="final-score" class="final-score">0</p>
+        <p id="new-record" class="new-record hidden">🏆 ¡Nuevo récord!</p>
+        <button id="btn-restart-gameover" class="big-btn">🔁 Jugar de Nuevo</button>
+        <button id="btn-menu-gameover" class="big-btn secondary">🏠 Menú Principal</button>
+      </div>
+    </div>
+
+    <!-- ===================== PANTALLA: NIVEL COMPLETADO ===================== -->
+    <div id="screen-level-complete" class="screen hidden">
+      <div class="panel">
+        <h1 class="title">🎉 ¡Nivel <span id="level-complete-number">1</span> completado!</h1>
+        <p class="instructions">Puntos en este nivel</p>
+        <p id="level-complete-score" class="final-score">0</p>
+        <p class="instructions-sub">
+          Vidas restantes: <span id="level-complete-lives">3</span> ❤️
+        </p>
+        <button id="btn-next-level" class="big-btn">➡️ Siguiente Nivel</button>
+        <button id="btn-menu-level-complete" class="big-btn secondary">🏠 Menú Principal</button>
+      </div>
+    </div>
+
+    <!-- ===================== PANTALLA: JUEGO COMPLETADO (VICTORIA) ===================== -->
+    <div id="screen-victory" class="screen hidden">
+      <div class="panel">
+        <h1 class="title">🏆 ¡Juego Completado!</h1>
+        <p class="instructions">¡Superaste los 10 niveles!</p>
+        <p class="instructions">Puntuación total</p>
+        <p id="victory-score" class="final-score">0</p>
+        <p id="victory-new-record" class="new-record hidden">🏆 ¡Nuevo récord!</p>
+        <button id="btn-restart-victory" class="big-btn">🔁 Jugar de Nuevo</button>
+        <button id="btn-menu-victory" class="big-btn secondary">🏠 Menú Principal</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== LIBRERÍAS MEDIAPIPE (CDN) ===================== -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <!-- Lógica del juego -->
+  <script src="script.js"></script>
+</body>
+</html>
